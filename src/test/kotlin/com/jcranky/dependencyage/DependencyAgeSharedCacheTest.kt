@@ -1,6 +1,8 @@
 package com.jcranky.dependencyage
 
 import java.io.File
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -12,15 +14,17 @@ import org.junit.jupiter.api.io.TempDir
  * (a filter run warms the verify gate and vice versa). Both must be able to run in
  * a single build invocation without Gradle's overlapping-output/implicit-dependency
  * validation failing one of them.
+ *
+ * The cache is pre-seeded so the run is deterministic and network-free; Gradle
+ * still validates the declared input/output overlap between the two tasks.
  */
 class DependencyAgeSharedCacheTest {
 
     @field:TempDir
     lateinit var projectDir: File
 
-    // Real, published artifacts whose `latest` matches the queried version, so the
-    // maven-metadata lookup resolves without depending on the solrsearch index.
-    private val verifyChangedGav = "at.favre.lib:bcrypt:0.10.2"
+    private val verifyAddedGav = "com.example.sharedcache:added:1.0.0"
+    private val verifyRemovedGav = "ch.qos.logback:logback-classic:1.6.3"
     private val filterCandidate = " - ch.qos.logback:logback-classic:1.5.0 -> 1.6.7"
 
     @Test
@@ -28,11 +32,12 @@ class DependencyAgeSharedCacheTest {
         setupProject()
         createLockfiles()
         val baseRef = commitCurrentState()
-        File(projectDir, "gradle.lockfile").appendText("$verifyChangedGav=compileClasspath\n")
+        File(projectDir, "gradle.lockfile").appendText("$verifyAddedGav=compileClasspath\n")
         File(projectDir, "build/dependencyUpdates/report.txt").apply {
             parentFile.mkdirs()
             writeText("The following dependencies have later milestone versions:\n$filterCandidate\n")
         }
+        seedCache()
 
         val result =
             GradleRunner.create()
@@ -67,8 +72,20 @@ class DependencyAgeSharedCacheTest {
     }
 
     private fun createLockfiles() {
-        File(projectDir, "gradle.lockfile").writeText("ch.qos.logback:logback-classic:1.6.3=compileClasspath\n")
+        File(projectDir, "gradle.lockfile").writeText("$verifyRemovedGav=compileClasspath\n")
         File(projectDir, "buildscript-gradle.lockfile").writeText("")
+    }
+
+    private fun seedCache() {
+        val oldEnough = Instant.now().minus(30, ChronoUnit.DAYS)
+        SelfVerificationSupport.seedPublishTimeCache(
+            projectDir,
+            mapOf(
+                verifyAddedGav to oldEnough,
+                verifyRemovedGav to oldEnough,
+                "ch.qos.logback:logback-classic:1.6.7" to oldEnough,
+            ),
+        )
     }
 
     private fun commitCurrentState(): String {
