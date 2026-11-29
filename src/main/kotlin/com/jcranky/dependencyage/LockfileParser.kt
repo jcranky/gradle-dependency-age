@@ -12,7 +12,12 @@ object LockfileParser {
         lines
             .filter { it.isNotBlank() && !it.startsWith("#") }
             .mapNotNull { line ->
+                // Gradle emits `empty=<scopes>` for configurations with no
+                // locked dependencies — a sentinel, not a coordinate.
+                if (line.startsWith("empty=")) return@mapNotNull null
+                // A silently dropped line would exclude the dependency from
+                // verification, so any unparseable entry fails the whole parse.
                 val coord = line.substringBefore("=")
-                runCatching { Gav.parse(coord) }.getOrNull()
+                Gav.parse(coord)
             }.toList()
 }

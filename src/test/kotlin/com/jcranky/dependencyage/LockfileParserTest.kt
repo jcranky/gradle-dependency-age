@@ -44,4 +44,31 @@ class LockfileParserTest {
             gavs,
         )
     }
+
+    @Test
+    fun `parse skips Gradle's empty-configuration sentinel line`() {
+        val file = File.createTempFile("lockfile", ".txt").also { it.deleteOnExit() }
+        file.writeText(
+            """
+            empty=annotationProcessor,implementationDependenciesMetadata
+            com.example:lib:1.0.0=compileClasspath
+            """.trimIndent(),
+        )
+
+        val gavs = LockfileParser.parse(file)
+
+        assertEquals(listOf(Gav("com.example", "lib", "1.0.0")), gavs)
+    }
+
+    @Test
+    fun `parse fails loudly on a line with hostile components instead of silently dropping it`() {
+        val failure =
+            runCatching {
+                LockfileParser.parseText("com.example:li%2Fb:1.0.0=compileClasspath")
+            }
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
+            failure.getOrThrow()
+        }
+    }
 }
