@@ -4,6 +4,7 @@ import java.time.Instant
 
 class HybridPublishTimeProvider(
     private val metadataFetcher: MavenMetadataFetcher,
+    private val lastModifiedProvider: PublishTimeProvider,
     private val solrsearchFetcher: SolrsearchFetcher,
 ) : PublishTimeProvider {
     override fun getPublishTime(gav: Gav): Instant? {
@@ -15,6 +16,6 @@ class HybridPublishTimeProvider(
                 return metadata.lastUpdated
             }
         }
-        return solrsearchFetcher.fetch(gav)
+        return lastModifiedProvider.getPublishTime(gav) ?: solrsearchFetcher.fetch(gav)
     }
 }

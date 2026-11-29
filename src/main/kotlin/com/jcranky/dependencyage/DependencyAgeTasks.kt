@@ -181,8 +181,9 @@ abstract class FilterCandidatesByAgeTask : DefaultTask() {
 object PublishTimeProviders {
     fun cached(cacheFile: File): PublishTimeProvider {
         val metadataFetcher = DefaultMavenMetadataFetcher()
+        val lastModifiedProvider = PomLastModifiedProvider(DefaultLastModifiedFetcher())
         val solrsearchFetcher = DefaultSolrsearchFetcher(DefaultHttpFetcher())
-        val hybrid = HybridPublishTimeProvider(metadataFetcher, solrsearchFetcher)
+        val hybrid = HybridPublishTimeProvider(metadataFetcher, lastModifiedProvider, solrsearchFetcher)
         return CachedPublishTimeProvider(hybrid, cacheFile, Duration.ofDays(30))
     }
 }
