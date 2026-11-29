@@ -20,16 +20,13 @@ class CachedPublishTimeProvider(
             val now = Instant.now(clock)
             val cache = readCache()
             val cached = cache[gav.toString()]
-            if (cached != null && Duration.between(cached.fetchedAt, now) < cacheTtl) {
-                return@synchronized cached.publishTime
-            }
-
-            val publishTime = delegate.getPublishTime(gav) ?: return@synchronized null
-            cache[gav.toString()] = CacheEntry(publishTime, now)
-            writeCache(
-                cache.filterValues { entry -> Duration.between(entry.fetchedAt, now) < cacheTtl },
-            )
-            publishTime
+            cached?.takeIf { Duration.between(it.fetchedAt, now) < cacheTtl }?.publishTime
+                ?: delegate.getPublishTime(gav)?.also { publishTime ->
+                    cache[gav.toString()] = CacheEntry(publishTime, now)
+                    writeCache(
+                        cache.filterValues { entry -> Duration.between(entry.fetchedAt, now) < cacheTtl },
+                    )
+                }
         }
     }
 

@@ -19,15 +19,9 @@ class HybridPublishTimeProvider(
             solrsearchFetcher.fetch(gav),
         ).maxOrNull()
 
-    private fun dateFromMetadata(gav: Gav): Instant? {
-        val metadata = metadataFetcher.fetch(gav.group, gav.artifact)
-        if (metadata != null) {
-            val versioned = metadata.versionedLastUpdated[gav.version]
-            if (versioned != null) return versioned
-            if (metadata.latest == gav.version && metadata.lastUpdated != null) {
-                return metadata.lastUpdated
-            }
+    private fun dateFromMetadata(gav: Gav): Instant? =
+        metadataFetcher.fetch(gav.group, gav.artifact)?.let { metadata ->
+            metadata.versionedLastUpdated[gav.version]
+                ?: metadata.lastUpdated.takeIf { metadata.latest == gav.version }
         }
-        return null
-    }
 }
