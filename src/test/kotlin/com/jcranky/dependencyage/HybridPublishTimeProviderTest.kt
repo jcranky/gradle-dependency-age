@@ -22,7 +22,7 @@ class HybridPublishTimeProviderTest {
         val provider = HybridPublishTimeProvider(metadata, RecordingLastModifiedProvider(), solrsearch)
 
         assertEquals(lastUpdated, provider.getPublishTime(gav))
-        assertEquals(0, solrsearch.callCount, "solrsearch should not be called when metadata has timestamp")
+        assertEquals(1, solrsearch.callCount, "all sources must be consulted so the newest date wins")
     }
 
     @Test
@@ -45,7 +45,52 @@ class HybridPublishTimeProviderTest {
         val provider = HybridPublishTimeProvider(metadata, RecordingLastModifiedProvider(), solrsearch)
 
         assertEquals(lastUpdated, provider.getPublishTime(gav))
-        assertEquals(0, solrsearch.callCount)
+        assertEquals(1, solrsearch.callCount, "all sources must be consulted so the newest date wins")
+    }
+
+    @Test
+    fun `returns the newest date when sources disagree`() {
+        val gav = Gav("com.example", "lib", "2.0.0")
+        val metadata =
+            FakeMetadataFetcher(
+                mapOf(
+                    Pair(gav.group, gav.artifact) to
+                        MavenMetadata(
+                            latest = "1.0.0",
+                            lastUpdated = Instant.parse("2020-01-01T00:00:00Z"),
+                            versionedLastUpdated = emptyMap(),
+                        ),
+                ),
+            )
+        val lastModified =
+            RecordingLastModifiedProvider(mapOf(gav to Instant.parse("2025-06-01T00:00:00Z")))
+        val solrsearch = RecordingSolrsearchFetcher(mapOf(gav to Instant.parse("2024-06-01T00:00:00Z")))
+
+        val provider = HybridPublishTimeProvider(metadata, lastModified, solrsearch)
+
+        assertEquals(Instant.parse("2025-06-01T00:00:00Z"), provider.getPublishTime(gav))
+        assertEquals(1, solrsearch.callCount, "all sources must be consulted so the newest date wins")
+    }
+
+    @Test
+    fun `returns the newest date when metadata is not the newest source`() {
+        val gav = Gav("com.example", "lib", "3.0.0")
+        val metadataTime = Instant.parse("2025-01-01T00:00:00Z")
+        val metadata =
+            FakeMetadataFetcher(
+                mapOf(
+                    Pair(gav.group, gav.artifact) to
+                        MavenMetadata(latest = gav.version, lastUpdated = metadataTime),
+                ),
+            )
+        val lastModified =
+            RecordingLastModifiedProvider(mapOf(gav to Instant.parse("2025-06-01T00:00:00Z")))
+        val solrsearch = RecordingSolrsearchFetcher()
+
+        val provider = HybridPublishTimeProvider(metadata, lastModified, solrsearch)
+
+        assertEquals(Instant.parse("2025-06-01T00:00:00Z"), provider.getPublishTime(gav))
+        assertEquals(1, lastModified.callCount)
     }
 
     @Test
@@ -69,7 +114,7 @@ class HybridPublishTimeProviderTest {
         val provider = HybridPublishTimeProvider(metadata, lastModified, solrsearch)
 
         assertEquals(pomTime, provider.getPublishTime(gav))
-        assertEquals(0, solrsearch.callCount, "solrsearch should not be called when pom last-modified has a date")
+        assertEquals(1, solrsearch.callCount, "all sources must be consulted so the newest date wins")
     }
 
     @Test
