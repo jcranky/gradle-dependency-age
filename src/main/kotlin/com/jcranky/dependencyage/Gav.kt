@@ -1,11 +1,9 @@
 package com.jcranky.dependencyage
 
 /**
- * Maven coordinate. Components are interpolated into repository URLs by the
- * publish-time fetchers, so they are validated strictly at construction time:
- * anything outside the character set Maven coordinates actually use (or that
- * could alter URL path structure) is rejected up front instead of being sent
- * to a remote server.
+ * Maven coordinate. Components are interpolated into repository URLs by the publish-time fetchers, so they are validated
+ * strictly at construction: anything outside the character set Maven coordinates actually use — or that could alter URL
+ * path structure — is rejected up front instead of being sent to a remote server.
  */
 data class Gav(
     val group: String,
