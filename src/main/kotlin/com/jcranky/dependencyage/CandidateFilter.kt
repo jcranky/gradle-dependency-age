@@ -33,9 +33,9 @@ class CandidateFilter(
         for (candidate in candidates) {
             val publishTime = publishTimeProvider.getPublishTime(candidate.gavForCandidate())
             when {
-                publishTime != null && publishTime.isAfter(cutoff) -> rejected.add(RejectedCandidate(candidate, publishTime))
-                publishTime != null -> accepted.add(candidate)
-                else -> unverifiable.add(candidate)
+                publishTime == null -> unverifiable.add(candidate)
+                publishTime.isAfter(cutoff) -> rejected.add(RejectedCandidate(candidate, publishTime))
+                else -> accepted.add(candidate)
             }
         }
 
