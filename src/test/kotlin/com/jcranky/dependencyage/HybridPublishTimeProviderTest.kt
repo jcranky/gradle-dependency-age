@@ -19,7 +19,7 @@ class HybridPublishTimeProviderTest {
             )
         val solrsearch = RecordingSolrsearchFetcher()
 
-        val provider = HybridPublishTimeProvider(metadata, solrsearch)
+        val provider = HybridPublishTimeProvider(metadata, RecordingLastModifiedProvider(), solrsearch)
 
         assertEquals(lastUpdated, provider.getPublishTime(gav))
         assertEquals(0, solrsearch.callCount, "solrsearch should not be called when metadata has timestamp")
@@ -42,10 +42,46 @@ class HybridPublishTimeProviderTest {
             )
         val solrsearch = RecordingSolrsearchFetcher()
 
-        val provider = HybridPublishTimeProvider(metadata, solrsearch)
+        val provider = HybridPublishTimeProvider(metadata, RecordingLastModifiedProvider(), solrsearch)
 
         assertEquals(lastUpdated, provider.getPublishTime(gav))
         assertEquals(0, solrsearch.callCount)
+    }
+
+    @Test
+    fun `falls back to pom last-modified before solrsearch when metadata has no answer`() {
+        val gav = Gav("com.example", "lib", "2.0.0")
+        val pomTime = Instant.parse("2025-06-01T00:00:00Z")
+        val metadata =
+            FakeMetadataFetcher(
+                mapOf(
+                    Pair(gav.group, gav.artifact) to
+                        MavenMetadata(
+                            latest = "1.0.0",
+                            lastUpdated = Instant.parse("2020-01-01T00:00:00Z"),
+                            versionedLastUpdated = emptyMap(),
+                        ),
+                ),
+            )
+        val lastModified = RecordingLastModifiedProvider(mapOf(gav to pomTime))
+        val solrsearch = RecordingSolrsearchFetcher()
+
+        val provider = HybridPublishTimeProvider(metadata, lastModified, solrsearch)
+
+        assertEquals(pomTime, provider.getPublishTime(gav))
+        assertEquals(0, solrsearch.callCount, "solrsearch should not be called when pom last-modified has a date")
+    }
+
+    @Test
+    fun `returns null when metadata, pom last-modified and solrsearch all have no answer`() {
+        val gav = Gav("com.example", "lib", "1.0.0")
+        val provider = HybridPublishTimeProvider(
+            FakeMetadataFetcher(emptyMap()),
+            RecordingLastModifiedProvider(emptyMap()),
+            RecordingSolrsearchFetcher(emptyMap()),
+        )
+
+        assertNull(provider.getPublishTime(gav))
     }
 
     @Test
@@ -65,7 +101,7 @@ class HybridPublishTimeProviderTest {
             )
         val solrsearch = RecordingSolrsearchFetcher(mapOf(gav to solrsearchTime))
 
-        val provider = HybridPublishTimeProvider(metadata, solrsearch)
+        val provider = HybridPublishTimeProvider(metadata, RecordingLastModifiedProvider(), solrsearch)
 
         assertEquals(solrsearchTime, provider.getPublishTime(gav))
         assertEquals(1, solrsearch.callCount)
@@ -78,20 +114,21 @@ class HybridPublishTimeProviderTest {
         val metadata = FakeMetadataFetcher(emptyMap())
         val solrsearch = RecordingSolrsearchFetcher(mapOf(gav to solrsearchTime))
 
-        val provider = HybridPublishTimeProvider(metadata, solrsearch)
+        val provider = HybridPublishTimeProvider(metadata, RecordingLastModifiedProvider(), solrsearch)
 
         assertEquals(solrsearchTime, provider.getPublishTime(gav))
     }
+}
 
-    @Test
-    fun `returns null when both metadata and solrsearch have no answer`() {
-        val gav = Gav("com.example", "lib", "1.0.0")
-        val provider = HybridPublishTimeProvider(
-            FakeMetadataFetcher(emptyMap()),
-            RecordingSolrsearchFetcher(emptyMap()),
-        )
+private class RecordingLastModifiedProvider(
+    private val responses: Map<Gav, Instant> = emptyMap(),
+) : PublishTimeProvider {
+    var callCount = 0
+        private set
 
-        assertNull(provider.getPublishTime(gav))
+    override fun getPublishTime(gav: Gav): Instant? {
+        callCount++
+        return responses[gav]
     }
 }
 
