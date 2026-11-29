@@ -12,7 +12,7 @@ Registers the `verifyDependencyAge` task (group `verification`):
 
 1. Parses the current `gradle.lockfile` + `buildscript-gradle.lockfile`
 2. Diffs them against the lockfiles at the base ref (default `origin/main`, or a CI-provided diff base)
-3. Looks up publish times for every *changed* GAV (Maven Central `maven-metadata.xml`, falling back to the Solr search API)
+3. Looks up publish times for every *changed* GAV (Maven Central `maven-metadata.xml`, falling back to the versioned POM's `Last-Modified` header on Maven Central / the Gradle Plugin Portal, then to the Solr search API)
 4. Fails if any changed GAV was published more recently than `minDepAgeDays`
 
 Semantics worth knowing:
