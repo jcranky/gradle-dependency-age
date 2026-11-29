@@ -7,8 +7,13 @@ name: release-please
 #
 # RELEASE_PAT is a fine-grained PAT (contents: read/write) — a tag created
 # with the default GITHUB_TOKEN does NOT trigger other workflows.
+
+# Runs only after the `test` workflow has concluded successfully on main, so a
+# red main never opens or updates the release PR.
 on:
-  push:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
     branches: [main]
 
 permissions:
@@ -17,6 +22,10 @@ permissions:
 
 jobs:
   release-please:
+    # workflow_run fires for every `test` conclusion on main; skip failures and
+    # cancellations. If main moves on while this runs, the newer push's test
+    # run triggers its own release-please invocation, so state stays current.
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: googleapis/release-please-action@v5
