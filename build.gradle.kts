@@ -10,6 +10,9 @@ plugins {
     `kotlin-dsl`
     `maven-publish`
     signing
+
+    // Update-report source for dependency updates (dependencyUpdates task).
+    id("com.github.ben-manes.versions").version("0.67.0")
 }
 
 dependencyLocking {
