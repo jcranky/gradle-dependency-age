@@ -12,7 +12,7 @@ plugins {
     signing
 
     // Update-report source for dependency updates (dependencyUpdates task).
-    id("com.github.ben-manes.versions").version("0.67.0")
+    id("io.github.ben-manes.versions").version("0.67.0")
 }
 
 dependencyLocking {
