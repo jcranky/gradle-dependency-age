@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/jcranky/gradle-dependency-age/compare/v0.3.0...v0.3.1) (2026-12-12)
+
+
+### Dependencies
+
+* update BouncyCastle to 1.87 ([#33](https://github.com/jcranky/gradle-dependency-age/issues/33)) ([220cdd4](https://github.com/jcranky/gradle-dependency-age/commit/220cdd485163c9e305245e8c82c10990f6894b86))
+
 ## [0.3.0](https://github.com/jcranky/gradle-dependency-age/compare/v0.2.1...v0.3.0) (2026-11-29)
 
 
