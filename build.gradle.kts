@@ -37,6 +37,21 @@ repositories {
 dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
+    // BouncyCastle is not declared here: the kotlin-dsl plugin contributes the
+    // family (bcprov, bcutil, bcpkix, bcpg) into kotlinBouncyCastleConfiguration
+    // at whatever version the Gradle distribution pins. Constraints keep the
+    // family on a single version and let updates land deliberately instead of
+    // waiting for a Gradle release to ship a newer BouncyCastle.
+    constraints {
+        val bouncyCastleVersion = "1.87"
+        listOf(
+            "org.bouncycastle:bcprov-jdk18on",
+            "org.bouncycastle:bcutil-jdk18on",
+            "org.bouncycastle:bcpkix-jdk18on",
+            "org.bouncycastle:bcpg-jdk18on",
+        ).forEach { add("kotlinBouncyCastleConfiguration", "$it:$bouncyCastleVersion") }
+    }
+
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
     testImplementation("org.junit.jupiter:junit-jupiter-params:6.1.3")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
