@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# One run per ref: a new push to the same branch cancels the superseded run. Keyed on the ref so different PRs never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest

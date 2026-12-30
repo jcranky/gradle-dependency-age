@@ -20,6 +20,11 @@ permissions:
   contents: write
   pull-requests: write
 
+# All runs of this workflow target main (workflow_run events run on the default branch), so the group key is constant by design: a newer `test` completion cancels any superseded release-please invocation still running, matching the state-stays-current rule documented above.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   release-please:
     # workflow_run fires for every `test` conclusion on main; skip failures and

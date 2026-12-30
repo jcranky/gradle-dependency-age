@@ -6,6 +6,11 @@ on:
     tags:
       - "v*"
 
+# One run per tag: a re-pushed tag cancels its superseded publish run instead of queueing beside it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   publish:
     runs-on: ubuntu-latest
